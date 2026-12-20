@@ -1,4 +1,3 @@
-#include <iostream>
 #include <vector>
 #include <string>
 #include <cstdint>
@@ -33,15 +32,6 @@ double radom(float min, float max, uint64_t semilla){
 	double randint = min + ((double)x / m) * (max - min);
 	return randint;
 }
-//std::vector<std::vector<std::vector<double>>> cpr(int fil, int col,std::vector<std::vector<double>> entry){
-//uint64_t semilla = 1798235580000;
-//for(int f=0;f<fil;f++){
-//for(int c=0;c<col;c++){
-//entry[cc][f][c] = radom(-1.0,1.0,semilla);
-//}
-//}
-//return
-//}
 class network{
 private:
 	std::vector<std::vector<std::vector<double>>> c_completa;
@@ -52,21 +42,32 @@ private:
 	std::vector<double> sesgos;
 	std::vector<double> n_xcapa;
 public:
-	network(std::vector<std::vector<std::vector<double>>> c_c,
- 	int c_p, std::string func, std::vector<double> ent, std::vector<double> esp,std::vector<double> ses,
+	network(int c_p, std::string func, std::vector<double> ent, std::vector<double> esp,std::vector<double> ses,
 	std::vector<double> nxc){
-		c_completa = c_c;c_pesos = c_p;funcion = func;entradas = ent; esperadas = esp;sesgos = ses;
+		c_pesos = c_p;funcion = func;entradas = ent; esperadas = esp;sesgos = ses;
 		n_xcapa = nxc;
 }
 	//FUNCIONES//
+	//void colocar_pesos(){
+		//uint64_t semilla = 1798235580000;
+		//for(int cc=0;cc<c_completa.size();cc++){
+			//for(int f=0;f<n_xcapa.size();f++){
+				//for(int c=0;c<c_pesos;c++){
+					//c_completa[cc][f][c] = radom(-1,1,semilla); 
+				//}
+			//}
+		//}
+	//}
 	void colocar_pesos(){
 		uint64_t semilla = 1798235580000;
+		c_completa.resize(n_xcapa.size() - 1);
 		for(int cc=0;cc<c_completa.size();cc++){
-			for(int f=0;f<n_xcapa.size();f++){
-				for(int c=0;c<c_pesos;c++){
-					c_completa[cc][f][c] = radom(-1,1,semilla); 
+			c_completa[cc].resize(n_xcapa[cc + 1], std::vector<double>(n_xcapa[cc]));
+			for(int f=0;f<c_completa[cc].size();f++){
+				for(int c=0;c<c_completa[cc][f].size();c++){
+					c_completa[cc][f][c] = radom(-1,1,semilla);
 				}
-			}	
+			}
 		}
 	}
 	std::vector<double> procesar(){
@@ -79,7 +80,11 @@ public:
 					actual += c_completa[cc][f][c] * salida_actual[c];
 				}
 				actual += sesgos[cc];
-				if(funcion == "ReLU"){actual = relu(actual);}
+				if(funcion == "ReLU"){
+					actual = relu(actual);
+				}else if(funcion == "LINEAL"){
+					actual = lineal(actual);
+				}
 				final.push_back(actual);
 			}
 			salida_actual = final;
@@ -94,8 +99,11 @@ public:
 		}else if constexpr(std::is_same_v<T, std::vector<double>>){
 			for(int i=0;i<entry.size();i++){
 				if(entry[i] <= 0){entry[i] = 0;}
-			}	
+			}
 		}
+		return entry;
+	}
+	double lineal(double entry){
 		return entry;
 	}
 	// DERIVADAS
@@ -104,7 +112,7 @@ public:
 			if(entry[i] <= 0){
 				entry[i] = 0;
 			}else{entry[i] = 1;}
-		}		
+		}
 		return entry;
 	}
 	std::vector<double> lineal_derivada(std::vector<double> entry){
@@ -166,26 +174,16 @@ public:
 			double suma_delta_capa = 0;
 			for(int f=0;f<(int)c_completa[cc].size();f++){
 				double delta_actual = all_deltas[idx_delta++];
-				suma_delta_capa += delta_actual
-				for(int c=0;c<(int)c_completa[cc][f];c++){
+				suma_delta_capa += delta_actual;
+				for(int c=0;c<(int)c_completa[cc][f].size();c++){
 					if(cc == 0){
-						c_completa[cc][f][c] -= (lr * delta_actual * )
+						c_completa[cc][f][c] -= (lr * delta_actual * entradas[c]);
+					}else{
+						c_completa[cc][f][c] -= (lr * delta_actual * prediccion[c]);
 					}
-
 				}
 			}
+			sesgos[cc] -= (lr * suma_delta_capa);
 		}
 	}
 };
-int main(){
-	return 0;
-}
-
-
-
-
-
-
-
-
-
