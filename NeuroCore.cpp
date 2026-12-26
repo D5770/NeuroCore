@@ -33,15 +33,15 @@ double radom(float min, float max, uint64_t semilla){
 	double randint = min + ((double)x / m) * (max - min);
 	return randint;
 }
-std::vector<std::vector<std::vector<double>>> cpr(int fil, int col,std::vector<std::vector<double>> entry){
-	uint64_t semilla = 1798235580000;
-	for(int f=0;f<fil;f++){
-		for(int c=0;c<col;c++){
-			entry[cc][f][c] = radom(-1.0,1.0,semilla);
-		}
-	}
-	return
-}
+//std::vector<std::vector<std::vector<double>>> cpr(int fil, int col,std::vector<std::vector<double>> entry){
+//uint64_t semilla = 1798235580000;
+//for(int f=0;f<fil;f++){
+//for(int c=0;c<col;c++){
+//entry[cc][f][c] = radom(-1.0,1.0,semilla);
+//}
+//}
+//return
+//}
 class network{
 private:
 	std::vector<std::vector<std::vector<double>>> c_completa;
@@ -60,12 +60,13 @@ public:
 }
 	//FUNCIONES//
 	void colocar_pesos(){
-		for(int cc=0;cc<c_completa;cc++){
-			int filas = c_completa[cc].size();
-			int columnas = c_completa[cc][0].size();
-			std::vector<std::vector<double>> provicional = cpr()
-			std::vector<double> p_colocados = cpr(n_xcapa[cc],c_pesos);
-			c_completa.push_back(p_colocados);
+		uint64_t semilla = 1798235580000;
+		for(int cc=0;cc<c_completa.size();cc++){
+			for(int f=0;f<n_xcapa.size();f++){
+				for(int c=0;c<c_pesos;c++){
+					c_completa[cc][f][c] = radom(-1,1,semilla); 
+				}
+			}	
 		}
 	}
 	std::vector<double> procesar(){
@@ -117,13 +118,13 @@ public:
 		std::vector<double> procesado = procesar();
 //		CONSEGUIR EL ERROR
 		std::vector<double> errores = {};
-		for(int i=0;i<salidas.size();i++){
+		for(int i=0;i<esperadas.size();i++){
 			double error_actual = prediccion[i] - esperadas[i];
 			errores.push_back(error_actual);
 		}
 
 //		CONSEGUIR DERIVADAS
-		std::vector<std::vector<double>> derivada_ne = 0;
+		std::vector<double> derivada_ne = {}; // PROBAMOS CAMBIAR VECTOR 2D A 1D
 		if(funcion == "ReLU"){
 			derivada_ne = relu_derivada(procesado);
 		}else if(funcion == "LINEAL"){
@@ -141,17 +142,37 @@ public:
 		std::vector<double> pre_suma = {};
 		std::vector<double> capa_deltas_siguientes = deltas_salidas;
 		double actual = 0;
-		for(int cc=c_completas.size()-2;cc>0;cc--){
+		for(int cc=c_completa.size()-2;cc>0;cc--){
+			sumado.clear();
 			for(int f=n_xcapa.size()-1;f>0;f--){
 				double delta_actual = 0;
-				for(int c=deltas_siguientes.size()-1;c>0;c--){
+				for(int c=capa_deltas_siguientes.size()-1;c>0;c--){
 					double error_prop = 0.0;
-					error_prop = c_completas[cc+1][c][f] * deltas_siguientes[f];
+					error_prop = c_completa[cc+1][c][f] * capa_deltas_siguientes[f];
 					pre_suma.push_back(error_prop);
 				}
 				actual = sum(pre_suma) * derivada_ne[f];
 				sumado.push_back(actual);
 				pre_suma.clear();
+			}
+			capa_deltas_siguientes = sumado;
+		}
+
+		std::vector<double> all_deltas = sumado;
+		all_deltas.insert(all_deltas.end(), deltas_salidas.begin(),deltas_salidas.end());
+//		ENTRENAR PESOS Y SESGOS
+		int idx_delta = 0;
+		for(int cc=0;cc<(int)c_completa.size();cc++){
+			double suma_delta_capa = 0;
+			for(int f=0;f<(int)c_completa[cc].size();f++){
+				double delta_actual = all_deltas[idx_delta++];
+				suma_delta_capa += delta_actual
+				for(int c=0;c<(int)c_completa[cc][f];c++){
+					if(cc == 0){
+						c_completa[cc][f][c] -= (lr * delta_actual * )
+					}
+
+				}
 			}
 		}
 	}
