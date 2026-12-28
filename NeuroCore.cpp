@@ -38,7 +38,6 @@ double radom(float min, float max, uint64_t semilla){
 
 // CLASS
 	std::vector<std::vector<std::vector<double>>> c_completa;
-	int c_pesos;
 	std::string funcion;
 	std::vector<double> entradas;
 	std::vector<double> esperadas;
@@ -47,13 +46,12 @@ double radom(float min, float max, uint64_t semilla){
 	std::vector<std::vector<double>> salidas_capas;
 
 	network::network() {}
-	network::network(int c_p, std::string func, std::vector<double> ent, std::vector<double> esp,std::vector<double> ses,
-	std::vector<double> nxc){
-		c_pesos = c_p;funcion = func;entradas = ent; esperadas = esp;sesgos = ses;
+	network::network(std::string func, std::vector<double> ent, std::vector<double> esp,std::vector<double> nxc){
+		funcion = func;entradas = ent; esperadas = esp;
 		n_xcapa = nxc;
 	}
 	// FUNCIONES
-	void network::colocar_pesos(){
+	void network::asignar(){
 		uint64_t semilla = 1798235580000;
 		c_completa.resize(n_xcapa.size() - 1);
 		for(int cc=0;cc<c_completa.size();cc++){
@@ -62,6 +60,14 @@ double radom(float min, float max, uint64_t semilla){
 				for(int c=0;c<c_completa[cc][f].size();c++){
 					c_completa[cc][f][c] = radom(-1,1,semilla);
 				}
+			}
+		}
+		sesgos.clear();
+		sesgos.resize(c_completa.size());
+		for(size_t cc=0;cc<c_completa.size();cc++){
+			sesgos[cc].resize(c_completa[cc].size());
+			for(size_t f=0;f<c_completa[cc].size();f++){
+				sesgos[cc][f] = radom(-0.5,0.5,semilla);
 			}
 		}
 	}
@@ -76,7 +82,7 @@ double radom(float min, float max, uint64_t semilla){
 				for(int c = 0; c < c_completa[cc][f].size();c++){
 					actual += c_completa[cc][f][c] * salida_actual[c];
 				}
-				actual += sesgos[cc];
+				actual += sesgos[cc][f];
 				if(funcion == "ReLU" && cc < c_completa.size()-1){
 					actual = relu(actual);
 				}else if(funcion == "LINEAL"){
@@ -90,6 +96,12 @@ double radom(float min, float max, uint64_t semilla){
 		return salida_actual;
 	}
 	// ACTIVACION
+	double network::relu(double entry){
+		if(entry <= 0){
+			entry = 0.01 * entry;
+		}
+		return entry;
+	}
 	double network::lineal(double entry){
 		return entry;
 	}
@@ -97,8 +109,10 @@ double radom(float min, float max, uint64_t semilla){
 	std::vector<double> network::relu_derivada(std::vector<double> entry){
 		for(int i=0;i<entry.size();i++){
 			if(entry[i] <= 0){
-				entry[i] = 0;
-			}else{entry[i] = 1;}
+				entry[i] = 0.01;
+			}else{
+				entry[i] = 1.0;
+			}
 		}
 		return entry;
 	}
@@ -120,12 +134,7 @@ double radom(float min, float max, uint64_t semilla){
 
 //		CONSEGUIR DERIVADAS
 		std::vector<double> derivada_ne = {}; // PROBAMOS CAMBIAR VECTOR 2D A 1D
-		if(funcion == "ReLU"){
-			derivada_ne = relu_derivada(procesado);
-		}else if(funcion == "LINEAL"){
-			derivada_ne = lineal_derivada(procesado);
-		}
-
+		derivada_ne = lineal_derivada(procesado);
 //		CONSEGUIR DELTA FINAL
 		std::vector<double> deltas_salidas;
 		for(int i=0;i<prediccion.size();i++){
@@ -146,7 +155,6 @@ double radom(float min, float max, uint64_t semilla){
 			}else if(funcion == "LINEAL"){
 				derivada_oculta = lineal_derivada(salidas_capas[cc + 1]);
 			}
-
 			for(int f=0;f<c_completa[cc].size();f++){
 				double delta_actual = 0;
 				for(int c=0;c<capa_deltas_siguientes.size();c++){
@@ -176,8 +184,8 @@ double radom(float min, float max, uint64_t semilla){
 						//c_completa[cc][f][c] -= (lr * delta_actual * prediccion[c]);
 					//}
 				}
+			sesgos[cc][f] -= (lr * suma_delta_capa);
 			}
-			sesgos[cc] -= (lr * suma_delta_capa);
 		}
 	}
 	void network::mostrar(){
