@@ -1,7 +1,10 @@
+#include "NeuroCore.hpp"
 #include <vector>
 #include <string>
 #include <cstdint>
 #include <type_traits>
+#include <iostream>
+namespace net{
 double sum(std::vector<double> entry){
 	double suma = 0;
 	for(int i=0;i<entry.size();i++){
@@ -23,7 +26,7 @@ double radom(float min, float max, uint64_t semilla){
         uint64_t c = 12345;
 	static uint64_t m = 0;
 	static int ini = 0;
-	if(ini != 0){
+	if(ini == 0){
 		ini = 1;
 		m = elevar(2,32);
 		x = semilla;
@@ -32,8 +35,8 @@ double radom(float min, float max, uint64_t semilla){
 	double randint = min + ((double)x / m) * (max - min);
 	return randint;
 }
-class network{
-private:
+
+// CLASS
 	std::vector<std::vector<std::vector<double>>> c_completa;
 	int c_pesos;
 	std::string funcion;
@@ -41,24 +44,16 @@ private:
 	std::vector<double> esperadas;
 	std::vector<double> sesgos;
 	std::vector<double> n_xcapa;
-public:
-	network(int c_p, std::string func, std::vector<double> ent, std::vector<double> esp,std::vector<double> ses,
+	std::vector<std::vector<double>> salidas_capas;
+
+	network::network() {}
+	network::network(int c_p, std::string func, std::vector<double> ent, std::vector<double> esp,std::vector<double> ses,
 	std::vector<double> nxc){
 		c_pesos = c_p;funcion = func;entradas = ent; esperadas = esp;sesgos = ses;
 		n_xcapa = nxc;
-}
-	//FUNCIONES//
-	//void colocar_pesos(){
-		//uint64_t semilla = 1798235580000;
-		//for(int cc=0;cc<c_completa.size();cc++){
-			//for(int f=0;f<n_xcapa.size();f++){
-				//for(int c=0;c<c_pesos;c++){
-					//c_completa[cc][f][c] = radom(-1,1,semilla); 
-				//}
-			//}
-		//}
-	//}
-	void colocar_pesos(){
+	}
+	// FUNCIONES
+	void network::colocar_pesos(){
 		uint64_t semilla = 1798235580000;
 		c_completa.resize(n_xcapa.size() - 1);
 		for(int cc=0;cc<c_completa.size();cc++){
@@ -70,17 +65,19 @@ public:
 			}
 		}
 	}
-	std::vector<double> procesar(){
+	std::vector<double> network::procesar(){
+		salidas_capas.clear();
+		salidas_capas.push_back(entradas);
 		std::vector<double> salida_actual = entradas;
 		for(int cc = 0; cc < c_completa.size();cc++){
 			std::vector<double> final = {};
-			for(int f = 0; f < n_xcapa[cc];f++){
+			for(int f = 0; f < c_completa[cc].size();f++){
 				double actual = 0;
-				for(int c = 0; c < c_pesos;c++){
+				for(int c = 0; c < c_completa[cc][f].size();c++){
 					actual += c_completa[cc][f][c] * salida_actual[c];
 				}
 				actual += sesgos[cc];
-				if(funcion == "ReLU"){
+				if(funcion == "ReLU" && cc < c_completa.size()-1){
 					actual = relu(actual);
 				}else if(funcion == "LINEAL"){
 					actual = lineal(actual);
@@ -88,26 +85,16 @@ public:
 				final.push_back(actual);
 			}
 			salida_actual = final;
+			salidas_capas.push_back(salida_actual);
 		}
 		return salida_actual;
 	}
 	// ACTIVACION
-	template <typename T>
-	T relu(T entry){
-		if constexpr(std::is_same_v<T, double>){
-			if(entry <= 0){entry = 0;}
-		}else if constexpr(std::is_same_v<T, std::vector<double>>){
-			for(int i=0;i<entry.size();i++){
-				if(entry[i] <= 0){entry[i] = 0;}
-			}
-		}
-		return entry;
-	}
-	double lineal(double entry){
+	double network::lineal(double entry){
 		return entry;
 	}
 	// DERIVADAS
-	std::vector<double> relu_derivada(std::vector<double> entry){
+	std::vector<double> network::relu_derivada(std::vector<double> entry){
 		for(int i=0;i<entry.size();i++){
 			if(entry[i] <= 0){
 				entry[i] = 0;
@@ -115,14 +102,14 @@ public:
 		}
 		return entry;
 	}
-	std::vector<double> lineal_derivada(std::vector<double> entry){
+	std::vector<double> network::lineal_derivada(std::vector<double> entry){
 		for(int i=0;i<entry.size();i++){
 			entry[i] = 1;
 		}
 		return entry;
 	}
 	// ENTRENAR
-	void entrenar(std::vector<double> prediccion,double lr){ //LR = LEARNING RATE
+	void network::entrenar(std::vector<double> prediccion,double lr){ //LR = LEARNING RATE
 		std::vector<double> procesado = procesar();
 //		CONSEGUIR EL ERROR
 		std::vector<double> errores = {};
@@ -146,28 +133,34 @@ public:
 			deltas_salidas.push_back(delta_actual);
 		}
 //		CONSEGUIR DELTAS DE CAPAS DE ATRAS
+		std::vector<double> all_deltas = deltas_salidas;
 		std::vector<double> sumado = {};
 		std::vector<double> pre_suma = {};
 		std::vector<double> capa_deltas_siguientes = deltas_salidas;
 		double actual = 0;
-		for(int cc=c_completa.size()-2;cc>0;cc--){
+		for(int cc=(int)c_completa.size()-2;cc>=0;cc--){
 			sumado.clear();
-			for(int f=n_xcapa.size()-1;f>0;f--){
+			std::vector<double> derivada_oculta = {};
+			if(funcion == "ReLU"){
+				derivada_oculta = relu_derivada(salidas_capas[cc + 1]);
+			}else if(funcion == "LINEAL"){
+				derivada_oculta = lineal_derivada(salidas_capas[cc + 1]);
+			}
+
+			for(int f=0;f<c_completa[cc].size();f++){
 				double delta_actual = 0;
-				for(int c=capa_deltas_siguientes.size()-1;c>0;c--){
+				for(int c=0;c<capa_deltas_siguientes.size();c++){
 					double error_prop = 0.0;
-					error_prop = c_completa[cc+1][c][f] * capa_deltas_siguientes[f];
+					error_prop = c_completa[cc+1][c][f] * capa_deltas_siguientes[c];
 					pre_suma.push_back(error_prop);
 				}
-				actual = sum(pre_suma) * derivada_ne[f];
+				actual = sum(pre_suma) * derivada_oculta[f];
 				sumado.push_back(actual);
 				pre_suma.clear();
 			}
 			capa_deltas_siguientes = sumado;
+			all_deltas.insert(all_deltas.begin(), sumado.begin(), sumado.end());
 		}
-
-		std::vector<double> all_deltas = sumado;
-		all_deltas.insert(all_deltas.end(), deltas_salidas.begin(),deltas_salidas.end());
 //		ENTRENAR PESOS Y SESGOS
 		int idx_delta = 0;
 		for(int cc=0;cc<(int)c_completa.size();cc++){
@@ -176,14 +169,37 @@ public:
 				double delta_actual = all_deltas[idx_delta++];
 				suma_delta_capa += delta_actual;
 				for(int c=0;c<(int)c_completa[cc][f].size();c++){
-					if(cc == 0){
-						c_completa[cc][f][c] -= (lr * delta_actual * entradas[c]);
-					}else{
-						c_completa[cc][f][c] -= (lr * delta_actual * prediccion[c]);
-					}
+					c_completa[cc][f][c] -= (lr * delta_actual * salidas_capas[cc][c]);
+					//if(cc == 0){
+						//c_completa[cc][f][c] -= (lr * delta_actual * entradas[c]);
+					//}else{
+						//c_completa[cc][f][c] -= (lr * delta_actual * prediccion[c]);
+					//}
 				}
 			}
 			sesgos[cc] -= (lr * suma_delta_capa);
 		}
 	}
-};
+	void network::mostrar(){
+		std::vector<double> procesado = procesar();
+		for(int i=0;i<procesado.size();i++){
+			std::cout<<procesado[i]<<"\n";
+		}
+	}
+	void network::mostrar_pesos(){
+		for(int cc=0;cc<c_completa.size();cc++){
+			std::cout<<"[CPP] Capa # "<<cc<<"\n";
+			for(int f=0;f<c_completa[cc].size();f++){
+				std::cout<<"[CPP] Neurona # "<<f<<"\n";
+				for(int c=0;c<c_completa[cc][f].size();c++){
+					std::cout<<"[CPP] Peso # "<<c<<"\n";
+					std::cout<<c_completa[cc][f][c]<<"\n";
+				}
+			}
+		}
+	}
+
+}
+
+
+
