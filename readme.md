@@ -61,8 +61,6 @@ int main() {
 
     return 0;
 }
-Usa el código con precaución.
-
 Métodos principales de net::network
 
 • asignar(): Dimensiona la matriz 3D de pesos y genera los pesos ([-1, 1]) y sesgos ([-0.5, 0.5]) iniciales usando un generador congruencial lineal (LCG) integrado.
