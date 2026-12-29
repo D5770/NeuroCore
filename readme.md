@@ -9,7 +9,13 @@ g++ -std=c++17 -c -O3 NeuroCore.cpp -o neurocore.o
 ar rcs libneurocore.a neurocore.o
 sudo cp NeuroCore.hpp /usr/local/include/
 sudo cp libneurocore.a /usr/local/lib/
+<<<<<<< HEAD
 ```
+=======
+2. Para compilar cualquier proyecto que use NeuroCore:bash
+g++ -O3 tu_programa.cpp -lneurocore -o programa
+Usa el código con precaución.
+>>>>>>> 1f3070f2b63ed4638e2861915f5b9d6688354476
 
 Para compilar un programa que use la librería:
 
