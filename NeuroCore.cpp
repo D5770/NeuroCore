@@ -60,7 +60,7 @@ double radom(float min, float max, uint64_t semilla){
 			c_completa[cc].resize(n_xcapa[cc + 1], std::vector<double>(n_xcapa[cc]));
 			for(int f=0;f<c_completa[cc].size();f++){
 				for(int c=0;c<c_completa[cc][f].size();c++){
-					c_completa[cc][f][c] = radom(-0.05,05,semilla);
+					c_completa[cc][f][c] = radom(-0.05,0.5,semilla);
 				}
 			}
 		}
