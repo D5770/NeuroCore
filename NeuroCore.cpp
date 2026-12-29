@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <type_traits>
 #include <iostream>
+#include <cmath>
 namespace net{
 double sum(std::vector<double> entry){
 	double suma = 0;
@@ -44,11 +45,12 @@ double radom(float min, float max, uint64_t semilla){
 	std::vector<double> sesgos;
 	std::vector<double> n_xcapa;
 	std::vector<std::vector<double>> salidas_capas;
+	std::string funcion_final;
 
 	network::network() {}
-	network::network(std::string func, std::vector<double> ent, std::vector<double> esp,std::vector<double> nxc){
+	network::network(std::string func, std::vector<double> ent, std::vector<double> esp,std::vector<double> nxc,std::string ff){
 		funcion = func;entradas = ent; esperadas = esp;
-		n_xcapa = nxc;
+		n_xcapa = nxc;funcion_final = ff;
 	}
 	// FUNCIONES
 	void network::asignar(){
@@ -58,7 +60,7 @@ double radom(float min, float max, uint64_t semilla){
 			c_completa[cc].resize(n_xcapa[cc + 1], std::vector<double>(n_xcapa[cc]));
 			for(int f=0;f<c_completa[cc].size();f++){
 				for(int c=0;c<c_completa[cc][f].size();c++){
-					c_completa[cc][f][c] = radom(-1,1,semilla);
+					c_completa[cc][f][c] = radom(-0.05,05,semilla);
 				}
 			}
 		}
@@ -92,7 +94,13 @@ double radom(float min, float max, uint64_t semilla){
 			}
 			salida_actual = final;
 			salidas_capas.push_back(salida_actual);
+			if(cc == c_completa.size()-1){
+				if(funcion_final == "SOFTMAX"){
+					salida_actual = softmax(salida_actual);
+				}
+			}
 		}
+		salidas_capas.push_back(salida_actual);
 		return salida_actual;
 	}
 	// ACTIVACION
@@ -104,6 +112,23 @@ double radom(float min, float max, uint64_t semilla){
 	}
 	double network::lineal(double entry){
 		return entry;
+	}
+	std::vector<double> network::softmax(std::vector<double> entry){
+		std::vector<double> guarda = {};
+		double max_value = entry[0];
+		for(int i=0;i<entry.size();i++){
+			if(entry[i] > max_value){
+				max_value = entry[i];
+			}
+		}
+		for(int i=0;i<entry.size();i++){
+			guarda.push_back(std::exp(entry[i] - max_value));
+		}
+		double suma = sum(guarda);
+		for(int i=0;i<guarda.size();i++){
+			guarda[i] /= suma;
+		}
+		return guarda;
 	}
 	// DERIVADAS
 	std::vector<double> network::relu_derivada(std::vector<double> entry){
@@ -122,9 +147,18 @@ double radom(float min, float max, uint64_t semilla){
 		}
 		return entry;
 	}
+	std::vector<double> network::softmax_derivada(const std::vector<double>& salida) {
+    		std::vector<double> derivadas(salida.size(), 0.0);
+    		for (int i = 0; i < salida.size(); i++) {
+        		derivadas[i] = salida[i] * (1.0 - salida[i]);
+    		}
+    		return derivadas;
+	}
+
+
+
 	// ENTRENAR
 	void network::entrenar(std::vector<double> prediccion,double lr){ //LR = LEARNING RATE
-		std::vector<double> procesado = procesar();
 //		CONSEGUIR EL ERROR
 		std::vector<double> errores = {};
 		for(int i=0;i<esperadas.size();i++){
@@ -134,11 +168,20 @@ double radom(float min, float max, uint64_t semilla){
 
 //		CONSEGUIR DERIVADAS
 		std::vector<double> derivada_ne = {}; // PROBAMOS CAMBIAR VECTOR 2D A 1D
-		derivada_ne = lineal_derivada(procesado);
+		if(funcion_final == "LINEAL"){
+	 		derivada_ne = lineal_derivada(prediccion);
+		}else if(funcion_final == "SOFTMAX"){
+			derivada_ne = softmax_derivada(prediccion);
+		}
 //		CONSEGUIR DELTA FINAL
 		std::vector<double> deltas_salidas;
 		for(int i=0;i<prediccion.size();i++){
-			double delta_actual = (prediccion[i] - esperadas[i]) * derivada_ne[i];
+			double delta_actual = 0.0;
+			if(funcion_final == "SOFTMAX"){
+				delta_actual = prediccion[i] - esperadas[i];
+			}else if(funcion_final == "LINEAL"){
+				delta_actual = (prediccion[i] - esperadas[i]) * derivada_ne[i];
+			}
 			deltas_salidas.push_back(delta_actual);
 		}
 //		CONSEGUIR DELTAS DE CAPAS DE ATRAS
@@ -184,7 +227,7 @@ double radom(float min, float max, uint64_t semilla){
 						//c_completa[cc][f][c] -= (lr * delta_actual * prediccion[c]);
 					//}
 				}
-			sesgos[cc][f] -= (lr * suma_delta_capa);
+			sesgos[cc][f] -= (lr * delta_actual);
 			}
 		}
 	}
